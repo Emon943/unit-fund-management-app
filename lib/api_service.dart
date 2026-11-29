@@ -70,7 +70,7 @@ class ApiService {
     return json;
   }
 
-  // ---------- এখানে প্রতিটা API-র জন্য একটা মেথড ----------
+  // ---------- এখানে প্রতিটা API-র জন্য একটা মেথড API Service----------
 
   Future<List<Map<String, dynamic>>> getFundRates() async {
     final json = await post('capm-fund-rate');

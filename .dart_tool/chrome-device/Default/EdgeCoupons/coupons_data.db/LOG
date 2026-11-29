@@ -1,0 +1,5 @@
+2026/11/02-15:26:30.234 1c38 Creating DB C:\Users\motiur\AppData\Local\Temp\flutter_tools.e9b88937\flutter_tools_chrome_device.3273adb5\Default\EdgeCoupons/coupons_data.db since it was missing.
+2026/11/02-15:26:32.198 1c38 Reusing MANIFEST C:\Users\motiur\AppData\Local\Temp\flutter_tools.e9b88937\flutter_tools_chrome_device.3273adb5\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/11/02-15:28:00.627 4664 Level-0 table #5: started
+2026/11/02-15:28:00.634 4664 Level-0 table #5: 683284 bytes OK
+2026/11/02-15:28:00.637 4664 Delete type=0 #3

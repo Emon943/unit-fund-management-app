@@ -52,6 +52,7 @@ class ApiService {
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
+        if (auth && token != null) 'Authorization': 'Bearer $token', // ← যোগ করুন
       },
       body: jsonEncode(body),
     )
@@ -63,7 +64,10 @@ class ApiService {
       if (decoded is Map<String, dynamic>) json = decoded;
     } catch (_) {}
 
-    if (response.statusCode != 200 || json['success'] != true) {
+    // 'success' বা 'status', যেটাই আসুক গ্রহণ করবে
+    final ok = json['success'] == true || json['status'] == true;
+
+    if (response.statusCode != 200 || !ok) {
       throw ApiException(
           json['message']?.toString() ?? 'Request failed (${response.statusCode})');
     }
@@ -79,13 +83,22 @@ class ApiService {
 
   // নতুন API যোগ করার উদাহরণ:
   Future<List<Map<String, dynamic>>> getSubscriptionReport() async {
-    final json = await post('subscription-report'); // আপনার আসল endpoint দিন
+    final json = await post('sub_rpt'); // আপনার আসল endpoint দিন
     return _asList(json['data']);
   }
 
-  Future<List<Map<String, dynamic>>> getSurrenderReport() async {
-    final json = await post('surrender-report'); // আপনার আসল endpoint দিন
-    return _asList(json['data']);
+  /// Surrender report: {approve: [...], disapprove: [...], pending: [...]}
+  Future<Map<String, List<Map<String, dynamic>>>> getSurrenderReport() async {
+    final json = await post('sur_rpt');
+    final data = (json['data'] is Map<String, dynamic>)
+        ? json['data'] as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    return {
+      'approve': _asList(data['approve']),
+      'disapprove': _asList(data['disapprove']),
+      'pending': _asList(data['pending']),
+    };
   }
 
   List<Map<String, dynamic>> _asList(dynamic data) {

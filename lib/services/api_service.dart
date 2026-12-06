@@ -75,11 +75,31 @@ class ApiService {
     return json;
   }
 
-  // ---------- এখানে প্রতিটা API-র জন্য একটা মেথড API Service----------
+  // inv-dashboard একবারই call হবে; rates ও portfolios দুটোই এখান থেকে আসে
+  Future<Map<String, dynamic>>? _dashFuture;
+
+  Future<Map<String, dynamic>> _getInvDashboard() async {
+    _dashFuture ??= post('inv-dashboard');
+    try {
+      return await _dashFuture!;
+    } catch (_) {
+      _dashFuture = null; // error হলে Retry তে আবার call হবে
+      rethrow;
+    }
+  }
 
   Future<List<Map<String, dynamic>>> getFundRates() async {
-    final json = await post('capm-fund-rate');
-    return _asList(json['data']);
+    final json = await _getInvDashboard();
+    final data = json['data'];
+    if (data is! Map || data['rates'] == null) return [];
+    return _asList(data['rates']);
+  }
+
+  Future<List<Map<String, dynamic>>> getPortfolios() async {
+    final json = await _getInvDashboard();
+    final data = json['data'];
+    if (data is! Map || data['portfolios'] == null) return [];
+    return _asList(data['portfolios']);
   }
 
 
@@ -121,4 +141,43 @@ class ApiService {
     if (data is Map<String, dynamic>) return [data];
     return [];
   }
+
+
+  /// GET /api/buy_sell_rate/{fundId}/{regId}?regno=..&api_token=..
+  Future<List<Map<String, dynamic>>> getBuySellRate(int fundId) async {
+    final uri = Uri.parse('$baseUrl/buy_sell_rate/$fundId/$regNo').replace(
+      queryParameters: {
+        'regno': regNo ?? '',
+        'api_token': token ?? '',
+      },
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {
+        'Accept': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+    ).timeout(const Duration(seconds: 20));
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {}
+
+    if (response.statusCode != 200) {
+      // সার্ভারের message থাকলে সেটাই দেখাবে, ডিবাগে সুবিধা
+      final msg = (decoded is Map ? decoded['message'] : null)?.toString();
+      throw ApiException(
+          msg ?? 'Request failed (${response.statusCode})');
+    }
+
+    // সরাসরি array, অথবা {data: [...]}
+    if (decoded is Map<String, dynamic> && decoded.containsKey('data')) {
+      decoded = decoded['data'];
+    }
+    return _asList(decoded);
+  }
+
+
 }

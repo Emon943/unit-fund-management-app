@@ -1,2 +1,4 @@
-2026/12/01-14:59:00.487 1fb8 Creating DB C:\Users\motiur\AppData\Local\Temp\flutter_tools.1f58a782\flutter_tools_chrome_device.2fec4fda\Default\shared_proto_db since it was missing.
-2026/12/01-14:59:00.722 1fb8 Reusing MANIFEST C:\Users\motiur\AppData\Local\Temp\flutter_tools.1f58a782\flutter_tools_chrome_device.2fec4fda\Default\shared_proto_db/MANIFEST-000001
+2026/12/06-12:55:38.754 513c Reusing MANIFEST C:\Users\motiur\AppData\Local\Temp\flutter_tools.5b59a920\flutter_tools_chrome_device.c16adc2f\Default\shared_proto_db/MANIFEST-000001
+2026/12/06-12:55:38.755 513c Recovering log #4
+2026/12/06-12:55:38.757 513c Reusing old log C:\Users\motiur\AppData\Local\Temp\flutter_tools.5b59a920\flutter_tools_chrome_device.c16adc2f\Default\shared_proto_db/000004.log 
+2026/12/06-12:55:38.757 513c Delete type=0 #3

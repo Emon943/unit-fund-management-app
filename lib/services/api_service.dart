@@ -18,6 +18,8 @@ class ApiService {
   // Android emulator: http://10.0.2.2:8000/api
   // Real device: http://192.168.x.x:8000/api
   static const String baseUrl = 'http://localhost:8000/api';
+  // 'http://localhost:8000/api' → 'http://localhost:8000'
+  static String get serverUrl => baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
 
   String? regNo;
   String? token;
@@ -50,30 +52,56 @@ class ApiService {
     final response = await http
         .post(
       Uri.parse('$baseUrl/$endpoint'),
+
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
-        if (auth && token != null) 'Authorization': 'Bearer $token', // ← যোগ করুন
+        if (auth && regNo != null) 'REGISTRATION_NO': regNo!,
+        if (auth && token != null) 'api_token': token!,
+        if (auth && token != null) 'Authorization': 'Bearer $token',
       },
+
       body: jsonEncode(body),
     )
         .timeout(const Duration(seconds: 20));
 
-    Map<String, dynamic> json = {};
+    Map<String, dynamic> result = {};
     try {
       final decoded = jsonDecode(response.body);
-      if (decoded is Map<String, dynamic>) json = decoded;
+      if (decoded is Map<String, dynamic>) result = decoded;
     } catch (_) {}
 
     // 'success' বা 'status', যেটাই আসুক গ্রহণ করবে
-    final ok = json['success'] == true || json['status'] == true;
+    bool truthy(dynamic v) =>
+        v == true ||
+            v == 1 ||
+            v == '1' ||
+            v == 'true' ||
+            v == 'success' ||
+            v == 'ok';
 
-    if (response.statusCode != 200 || !ok) {
-      throw ApiException(
-          json['message']?.toString() ?? 'Request failed (${response.statusCode})');
+    final ok = truthy(result['success']) || truthy(result['status']);
+    final httpOk = response.statusCode >= 200 && response.statusCode < 300;
+
+    if (!httpOk || !ok) {
+      String msg = result['message']?.toString() ??
+          'Request failed (${response.statusCode})';
+
+      // Laravel validation এর ফিল্ডভিত্তিক error থাকলে দেখাও
+      final errors = result['errors'];
+      if (errors is Map && errors.isNotEmpty) {
+        final details = errors.entries.map((e) {
+          final v = e.value;
+          return '${e.key}: ${v is List ? v.join(', ') : v}';
+        }).join('\n');
+        msg = '$msg\n$details';
+      }
+      throw ApiException(msg);
     }
-    return json;
-  }
+    return result;
+    }
+
+
 
   // inv-dashboard একবারই call হবে; rates ও portfolios দুটোই এখান থেকে আসে
   Future<Map<String, dynamic>>? _dashFuture;
@@ -177,6 +205,83 @@ class ApiService {
       decoded = decoded['data'];
     }
     return _asList(decoded);
+  }
+
+
+
+
+  /// GET /api/buy_rate/{fundId}  →  [{BUY_RATE: ..}]
+  Future<List<Map<String, dynamic>>> getBuyRate(int fundId) async {
+    final uri = Uri.parse('$baseUrl/buy_rate/$fundId').replace(
+      queryParameters: {'regno': regNo ?? '', 'api_token': token ?? ''},
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {
+        'Accept': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+    ).timeout(const Duration(seconds: 20));
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {}
+
+    if (response.statusCode != 200) {
+      final msg = (decoded is Map ? decoded['message'] : null)?.toString();
+      throw ApiException(msg ?? 'Request failed (${response.statusCode})');
+    }
+    if (decoded is Map<String, dynamic> && decoded.containsKey('data')) {
+      decoded = decoded['data'];
+    }
+    return _asList(decoded);
+  }
+
+
+  /// GET /api/sell_rate/{fundId}  →  [{SELL_RATE: ..}]
+  Future<List<Map<String, dynamic>>> getSellRate(int fundId) async {
+    final decoded = await _getJson('sell_rate/$fundId');
+    return _asList(decoded is Map<String, dynamic> && decoded.containsKey('data')
+        ? decoded['data']
+        : decoded);
+  }
+
+  /// GET /api/sell/{regNo}/{fundId}  →  {total_immature_unit: .., rem: ..}
+  /// (Laravel এর invSell রুট; Immature ও Remaining units এখান থেকে আসে)
+  Future<Map<String, dynamic>> getSellInfo(int fundId) async {
+    final decoded = await _getJson('sell/$regNo/$fundId');
+    final data = (decoded is Map<String, dynamic> && decoded['data'] is Map)
+        ? decoded['data']
+        : decoded;
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
+
+  /// সাধারণ GET helper (regno + api_token query-তে যায়)
+  Future<dynamic> _getJson(String path) async {
+    final uri = Uri.parse('$baseUrl/$path').replace(
+      queryParameters: {'regno': regNo ?? '', 'api_token': token ?? ''},
+    );
+
+    final response = await http.post(
+      uri,
+      headers: {
+        'Accept': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+    ).timeout(const Duration(seconds: 20));
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {}
+
+    if (response.statusCode != 200) {
+      final msg = (decoded is Map ? decoded['message'] : null)?.toString();
+      throw ApiException(msg ?? 'Request failed (${response.statusCode})');
+    }
+    return decoded;
   }
 
 

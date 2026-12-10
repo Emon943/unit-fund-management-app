@@ -285,4 +285,93 @@ class ApiService {
   }
 
 
+
+
+
+  /// GET /api/sub-upload/{purchaseNo}  →  unit_purchase row
+  Future<Map<String, dynamic>> getSubUpload(String purchaseNo) async {
+    final uri = Uri.parse('$baseUrl/sub-upload/$purchaseNo').replace(
+      queryParameters: {'regno': regNo ?? '', 'api_token': token ?? ''},
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {
+        'Accept': 'application/json',
+        if (regNo != null) 'regno': regNo!,
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+    ).timeout(const Duration(seconds: 20));
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {}
+
+    if (response.statusCode != 200) {
+      final msg = (decoded is Map ? decoded['message'] : null)?.toString();
+      throw ApiException(msg ?? 'Request failed (${response.statusCode})');
+    }
+    if (decoded is Map<String, dynamic> && decoded['data'] is Map) {
+      decoded = decoded['data'];
+    }
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
+  /// POST (multipart) /api/subcription-slip/upload
+  Future<Map<String, dynamic>> uploadSubSlip({
+    required Map<String, String> fields,
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final req = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/subcription-slip/upload'),
+    );
+    req.headers.addAll({
+      'Accept': 'application/json',
+      if (regNo != null) 'regno': regNo!,
+      if (token != null) 'Authorization': 'Bearer $token',
+    });
+    req.fields.addAll({
+      'regno': regNo ?? '',
+      'api_token': token ?? '',
+      ...fields,
+    });
+    req.files.add(http.MultipartFile.fromBytes(
+      'bank_slip',
+      bytes,
+      filename: filename,
+    ));
+
+    final streamed = await req.send().timeout(const Duration(seconds: 60));
+    final response = await http.Response.fromStream(streamed);
+
+    Map<String, dynamic> result = {};
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) result = decoded;
+    } catch (_) {}
+
+    bool truthy(dynamic v) =>
+        v == true || v == 1 || v == '1' || v == 'true' || v == 'success';
+    final ok = truthy(result['success']) || truthy(result['status']);
+    final httpOk = response.statusCode >= 200 && response.statusCode < 300;
+
+    if (!httpOk || !ok) {
+      String msg = result['message']?.toString() ??
+          'Upload failed (${response.statusCode})';
+      final errors = result['errors'];
+      if (errors is Map && errors.isNotEmpty) {
+        msg = '$msg\n${errors.entries.map((e) {
+          final v = e.value;
+          return '${e.key}: ${v is List ? v.join(', ') : v}';
+        }).join('\n')}';
+      }
+      throw ApiException(msg);
+    }
+    return result;
+  }
+
+
 }

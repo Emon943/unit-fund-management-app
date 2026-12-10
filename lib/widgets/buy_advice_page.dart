@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'sub_upload_page.dart';
 
 import '../services/api_service.dart';
 
@@ -134,23 +134,14 @@ class BuyAdvicePage extends StatelessWidget {
               if (purchaseNo != '-')
                 TextButton(
                   onPressed: () async {
-                    final api = ApiService.instance;
-                    // GET http://localhost:8000/api/sub-upload/{purchaseNo}?regno=..&api_token=..
-                    final uri = Uri.parse(
-                        '${ApiService.baseUrl}/sub-upload/$purchaseNo')
-                        .replace(queryParameters: {
-                      'regno': api.regNo ?? '',
-                      'api_token': api.token ?? '',
-                    });
-
-                    final ok = await launchUrl(
-                      uri,
-                      mode: LaunchMode.externalApplication,
+                    final done = await Navigator.of(context).push<bool>(
+                      MaterialPageRoute(
+                        builder: (_) => SubUploadPage(purchaseNo: purchaseNo),
+                      ),
                     );
-                    if (!ok && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Could not open link')),
-                      );
+                    // আপলোড সফল হলে (SubUploadPage pop(true) করে) এই পেজও বন্ধ
+                    if (done == true && context.mounted) {
+                      Navigator.of(context).pop();
                     }
                   },
                   child: const Text('Upload bank Slip'),

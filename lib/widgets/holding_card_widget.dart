@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
 import 'buy_page.dart';
 import 'sell_page.dart';
@@ -19,7 +19,7 @@ const FundHoldingCard({super.key, required this.fundId, required this.user});
 
 class _FundHoldingCardState extends State<FundHoldingCard> {
   late Future<List<Map<String, dynamic>>> _future;
-
+  bool _downloading = false;
   @override
   void initState() {
     super.initState();
@@ -29,7 +29,122 @@ class _FundHoldingCardState extends State<FundHoldingCard> {
   void _retry() => setState(
           () => _future = ApiService.instance.getBuySellRate(widget.fundId));
 
+  Future<void> _download() async {
+    setState(() => _downloading = true);
+    try {
+      final name = (widget.user['name'] ?? '').toString();
+      final url = await ApiService.instance
+          .getHoldingDownloadUrl(widget.fundId, name);
+
+      final ok = (await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      )) ??
+          false;
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open download link')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.toString()),
+        backgroundColor: Colors.red,
+      ));
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
   double _n(dynamic v) => double.tryParse(v?.toString() ?? '') ?? 0;
+
+  // 10.0 → "10", 10.5 → "10.5"
+  String _units(dynamic v) {
+    final n = _n(v);
+    return n == n.roundToDouble() ? n.toInt().toString() : n.toString();
+  }
+
+  // ---- Holding Statement: স্ক্রিনশটের মতো টেবিল + নিচে Download ----
+  Widget _holdingStatement(List<Map<String, dynamic>> rows) {
+    const teal = Color(0xFF2B8A78);
+    final r = rows.last;
+
+    Widget head(String t) => Container(
+      color: teal,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+      child: Text(
+        t,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 15,
+        ),
+      ),
+    );
+
+    Widget cell(dynamic v) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+      child: Text(_units(v), style: const TextStyle(fontSize: 14)),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Center(
+          child: Text(
+            'Holding Statement',
+            style: TextStyle(
+              color: teal,
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Table(
+          border: TableBorder.all(color: Colors.grey.shade300),
+          columnWidths: const {
+            0: FlexColumnWidth(1),
+            1: FlexColumnWidth(1),
+            2: FlexColumnWidth(1),
+          },
+          children: [
+            TableRow(children: [
+              head('Pending Subscription (Units)'),
+              head('Pending Surrender (Units)'),
+              head('Holding (Units)'),
+            ]),
+            TableRow(children: [
+              cell(r['BUY_PADDING_UNIT']),
+              cell(r['SELL_PADDING_UNIT']),
+              cell(r['TOTAL_UNITS']),
+            ]),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerRight,
+          child: ElevatedButton.icon(
+            onPressed: _downloading ? null : _download,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: teal,
+              foregroundColor: Colors.white,
+            ),
+            icon: _downloading
+                ? const SizedBox(
+              height: 16,
+              width: 16,
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: Colors.white),
+            )
+                : const Icon(Icons.download, size: 18),
+            label: const Text('Download'),
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,13 +181,20 @@ class _FundHoldingCardState extends State<FundHoldingCard> {
               return const Text('No holding data available');
             }
 
-            return LayoutBuilder(
-              builder: (context, c) {
-                final wide = c.maxWidth >= 900;
-                return wide
-                    ? _buildTable(rows, c.maxWidth)
-                    : _buildCards(rows);
-              },
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final wide = c.maxWidth >= 900;
+                    return wide
+                        ? _buildTable(rows, c.maxWidth)
+                        : _buildCards(rows);
+                  },
+                ),
+                const SizedBox(height: 28),
+                _holdingStatement(rows),
+              ],
             );
           },
         ),

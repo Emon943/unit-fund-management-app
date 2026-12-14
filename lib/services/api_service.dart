@@ -406,5 +406,51 @@ class ApiService {
 
 
 
+  /// POST /api/holding-download/{fundId}/{regNo}/{clientName}
+  /// সার্ভার ফাইল বানিয়ে {success:true, data:{download_url:..}} ফেরত দেবে
+  Future<String> getHoldingDownloadUrl(int fundId, String clientName) async {
+    final uri = Uri.parse(
+      '$baseUrl/holding-download/$fundId/$regNo/${Uri.encodeComponent(clientName)}',
+    );
+
+    final response = await http
+        .post(
+      uri,
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (regNo != null) 'regno': regNo!,
+        if (regNo != null) 'REGISTRATION_NO': regNo!,
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'regno': regNo, 'api_token': token}),
+    )
+        .timeout(const Duration(seconds: 60));
+
+    Map<String, dynamic> result = {};
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) result = decoded;
+    } catch (_) {
+      throw ApiException(
+          'Server did not return JSON. getDown must return a download_url.');
+    }
+
+    final httpOk = response.statusCode >= 200 && response.statusCode < 300;
+    if (!httpOk || result['success'] != true) {
+      throw ApiException(
+          result['message']?.toString() ?? 'Download failed (${response.statusCode})');
+    }
+
+    final data = result['data'];
+    final url = (data is Map ? data['download_url'] : null) ??
+        result['download_url'] ??
+        result['url'];
+    if (url == null || url.toString().isEmpty) {
+      throw ApiException('Download link not found in response');
+    }
+    return url.toString();
+  }
+
 
 }

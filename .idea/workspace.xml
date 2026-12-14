@@ -5,16 +5,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="f0f812bc-9a1e-4f5f-94e7-e1c531e980c4" name="Changes" comment="Add Bearer Token Check And Surrender API Report Implement">
-      <change afterPath="$PROJECT_DIR$/lib/widgets/sell_advice_page.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/build/34b216ab2605d6396364901b944738d9.cache.dill.track.dill" beforeDir="false" afterPath="$PROJECT_DIR$/build/34b216ab2605d6396364901b944738d9.cache.dill.track.dill" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/dashboard_widget.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/dashboard_widget.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/services/api_service.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/services/api_service.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/widgets/blink_text.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/widgets/blink_text.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/widgets/buy_advice_page.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/widgets/buy_advice_page.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/widgets/incomplete_list_page.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/widgets/incomplete_list_page.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/widgets/sell_page.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/widgets/sell_page.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/widgets/sub_upload_page.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/widgets/sub_upload_page.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/widgets/holding_card_widget.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/widgets/holding_card_widget.dart" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

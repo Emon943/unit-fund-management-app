@@ -264,7 +264,7 @@ class ApiService {
       queryParameters: {'regno': regNo ?? '', 'api_token': token ?? ''},
     );
 
-    final response = await http.post(
+    final response = await http.get(
       uri,
       headers: {
         'Accept': 'application/json',
@@ -372,6 +372,39 @@ class ApiService {
     }
     return result;
   }
+
+
+  /// GET /api/incomplete-list  →  [{UNIT, RATE, TOTAL_AMOUNT, PURCHASE_NO, ...}]
+  Future<List<Map<String, dynamic>>> getIncompleteList() async {
+    final uri = Uri.parse('$baseUrl/incomplete-list').replace(
+      queryParameters: {'regno': regNo ?? '', 'api_token': token ?? ''},
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {
+        'Accept': 'application/json',
+        if (regNo != null) 'regno': regNo!,
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+    ).timeout(const Duration(seconds: 20));
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {}
+
+    if (response.statusCode != 200) {
+      final msg = (decoded is Map ? decoded['message'] : null)?.toString();
+      throw ApiException(msg ?? 'Request failed (${response.statusCode})');
+    }
+    if (decoded is Map<String, dynamic> && decoded.containsKey('data')) {
+      decoded = decoded['data'];
+    }
+    return _asList(decoded);
+  }
+
+
 
 
 }

@@ -6,7 +6,13 @@ import '../services/api_service.dart';
 /// Laravel এর "Please complete your Subscription process" পেজের Flutter রূপ
 class SubUploadPage extends StatefulWidget {
   final String purchaseNo;
-  const SubUploadPage({super.key, required this.purchaseNo});
+  final Map<String, String> info; // UNIT, RATE, TOTAL_AMOUNT (BuyAdvicePage থেকে)
+
+  const SubUploadPage({
+    super.key,
+    required this.purchaseNo,
+    this.info = const {},
+  });
 
   @override
   State<SubUploadPage> createState() => _SubUploadPageState();
@@ -23,7 +29,12 @@ class _SubUploadPageState extends State<SubUploadPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.info.isNotEmpty) {
+      _d = Map<String, dynamic>.from(widget.info);
+      _loading = false;
+    } else {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -79,21 +90,7 @@ class _SubUploadPageState extends State<SubUploadPage> {
       // Blade এর hidden field গুলো হুবহু একই নামে
       await ApiService.instance.uploadSubSlip(
         fields: {
-          'id_no': _s('PURCHASE_PERSON_ID'),
-          'PURCHASE_NO': _s('PURCHASE_NO').isEmpty
-              ? widget.purchaseNo
-              : _s('PURCHASE_NO'),
-          'SC_ID': _s('SALESCENTER_ID'),
-          'fund': _s('SPONSOR_ID'),
-          'MODE_PAY': _s('MODE_PAY'),
-          'BCPODDTC_DATE': _s('BCPODDTC_DATE'),
-          'BCPODDTC_NO': _s('BCPODDTC_NO'),
-          'BANK': _s('BANK'),
-          'INVESTOR_TYPE': _s('INVESTOR_TYPE'),
-          'date': _s('created_at'),
-          'quantity': _s('UNIT'),
-          'BUYRATE': _s('RATE'),
-          'TOTALAMOUNT': _s('TOTAL_AMOUNT'),
+          'PURCHASE_NO': widget.purchaseNo,
         },
         bytes: f.bytes!,
         filename: f.name,

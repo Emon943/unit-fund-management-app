@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import 'sell_advice_page.dart';
 
 /// Laravel এর sell blade এর Flutter রূপ (Surrender of Units)।
 /// Navigator.push দিয়ে খুলবে; সফল হলে pop(true) করবে।
@@ -60,6 +61,31 @@ class _SellPageState extends State<SellPage> {
 
   String _u(String key) => (widget.user[key] ?? '').toString();
 
+  /// Sales Center (SC_ID) — login data-তে যে নামেই থাকুক
+  String _scId() {
+    const keys = [
+      'ta', 'TA', 'ta_id', 'TA_ID',
+      'sc_id', 'SC_ID', 'scid',
+      'salescenter_id', 'SALESCENTER_ID',
+      'sales_center_id', 'SALES_CENTER_ID',
+    ];
+    for (final k in keys) {
+      final v = (widget.user[k] ?? '').toString().trim();
+      if (v.isNotEmpty) return v;
+    }
+    return '';
+  }
+
+  /// Investor ID: user map-এ না পেলে session এর regNo
+  String get _reg {
+    const keys = ['registration_no', 'REGISTRATION_NO', 'regno', 'reg_no', 'id_no'];
+    for (final k in keys) {
+      final v = (widget.user[k] ?? '').toString().trim();
+      if (v.isNotEmpty) return v;
+    }
+    return ApiService.instance.regNo ?? '';
+  }
+
   double _n(dynamic v) => double.tryParse(v?.toString() ?? '') ?? 0;
 
   String _fmt(double v) =>
@@ -73,6 +99,7 @@ class _SellPageState extends State<SellPage> {
     });
     try {
       // Holding: Holding table এর API থেকেই (আগে থেকে কাজ করছে)
+
       final rows = await ApiService.instance.getBuySellRate(widget.fundId);
       final holding = rows.isEmpty ? 0.0 : _n(rows.last['TOTAL_UNITS']);
 
@@ -155,35 +182,52 @@ class _SellPageState extends State<SellPage> {
   }
 
   Future<void> _submit() async {
-    final okForm = _formKey.currentState!.validate();
+    final okForm = _formKey.currentState?.validate() ?? false;
     setState(() => _modeError = _mode == null);
     if (!okForm || _mode == null) return;
     if (_rate == null) {
-      _snack('Surrender rate not loaded yet');
+      _snack('Surrender rate not loaded yet', error: true);
       return;
     }
 
     setState(() => _submitting = true);
     try {
       final isMb = _mode == SellPayMode.mb;
+      final sc = _scId();
+
+      // investor এর নাম/ব্যাংক/ইমেইল এখন সার্ভার নিজে regno দিয়ে ডাটাবেস থেকে নেয়
       final json = await ApiService.instance.post('sell/save', extra: {
-        'apl_name': _u('name'),
-        'appl_bank': _u('bank_name'),
-        'appl_ac': _u('account_no'),
-        'appl_mail': _u('email'), // ← আপনার user map এর ইমেইল key
-        'SC_ID': _u('ta'), // ← Session 'ta' এর key
-        'id_no': _u('registration_no'),
+        'SC_ID': sc.isEmpty ? 1 : sc,
         'fund': widget.fundId,
-        'quantity': _qty.text.trim(),
+        'quantity': int.parse(_qty.text.trim()),
         'SELLRATE': _rate,
-        'TOTALAMOUNT': _total.toStringAsFixed(2),
+        'TOTALAMOUNT': double.parse(_total.toStringAsFixed(2)),
         'pay_mode': isMb ? 'mb' : 'eft',
         if (isMb) 'mb_ac': _mbAc.text.trim(),
         if (isMb) 'm_no': _mNo.text.trim(),
         if (isMb) 'banks': _banks.text.trim(),
       });
       if (!mounted) return;
-      _snack(json['message']?.toString() ?? 'Submitted successfully');
+
+      // Surrender Acknowledgement খোলো; OK চাপলে ফিরে এসে Sell পেজ বন্ধ (pop(true))
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => SellAdvicePage(
+            response: json,
+            fallback: {
+              'fund_name': _fundName,
+              'apl_name': _u('name'),
+              'appl_bank': _u('bank_name'),
+              'appl_ac': _u('account_no'),
+              'reg_no': _reg,
+              'unit': _qty.text.trim(),
+              'rate': _rate,
+              'total': _total.toStringAsFixed(2),
+            },
+          ),
+        ),
+      );
+      if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
@@ -191,6 +235,8 @@ class _SellPageState extends State<SellPage> {
       _snack(e.toString(), error: true);
     }
   }
+
+
 
   void _snack(String msg, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(

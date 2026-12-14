@@ -5,6 +5,7 @@ import 'widgets/subscription_report_widget.dart';
 import 'widgets/surrender_report_widget.dart';
 import 'widgets/holding_card_widget.dart';
 import 'widgets/buy_page.dart';
+import 'widgets/incomplete_list_page.dart';
 
 
 
@@ -12,7 +13,7 @@ import 'widgets/buy_page.dart';
 
 
 
-enum DashPage { dashboard, subscription, surrender }
+enum DashPage { dashboard, subscription, surrender, incomplete }
 
 class DashboardWidget extends StatefulWidget {
   final String token;
@@ -56,6 +57,8 @@ class _DashboardWidgetState extends State<DashboardWidget> {
         return 'Subscription Report';
       case DashPage.surrender:
         return 'Surrender Report';
+      case DashPage.incomplete:
+        return 'Incomplete List';
     }
   }
 
@@ -214,6 +217,9 @@ class _DashboardWidgetState extends State<DashboardWidget> {
         return const SubscriptionReportView(key: ValueKey('sub'));
       case DashPage.surrender:
         return const SurrenderReportView(key: ValueKey('sur'));
+
+      case DashPage.incomplete:
+        return const IncompleteListView(key: ValueKey('inc'));
     }
   }
 }
@@ -230,7 +236,7 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reportOpen =
-        page == DashPage.subscription || page == DashPage.surrender;
+        page == DashPage.subscription || page == DashPage.surrender || page == DashPage.incomplete;
 
     return Material(
       color: Colors.white,
@@ -264,6 +270,14 @@ class _Sidebar extends StatelessWidget {
                 selected: page == DashPage.surrender,
                 selectedTileColor: Colors.blue.shade50,
                 onTap: () => onSelect(DashPage.surrender),
+              ),
+
+              ListTile(
+                contentPadding: const EdgeInsets.only(left: 72, right: 16),
+                title: const Text('Incomplete List'),
+                selected: page == DashPage.incomplete,
+                selectedTileColor: Colors.blue.shade50,
+                onTap: () => onSelect(DashPage.incomplete),
               ),
             ],
           ),

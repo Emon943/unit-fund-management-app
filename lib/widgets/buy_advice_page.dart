@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'sub_upload_page.dart';
+import 'blink_text.dart';
 
 import '../services/api_service.dart';
 
@@ -136,7 +137,14 @@ class BuyAdvicePage extends StatelessWidget {
                   onPressed: () async {
                     final done = await Navigator.of(context).push<bool>(
                       MaterialPageRoute(
-                        builder: (_) => SubUploadPage(purchaseNo: purchaseNo),
+                        builder: (_) => SubUploadPage(
+                          purchaseNo: purchaseNo,
+                          info: {
+                            'UNIT': _pick([data['UNIT'], fallback['unit']]),
+                            'RATE': _pick([data['RATE'], fallback['rate']]),
+                            'TOTAL_AMOUNT': totalStr,
+                          },
+                        ),
                       ),
                     );
                     // আপলোড সফল হলে (SubUploadPage pop(true) করে) এই পেজও বন্ধ
@@ -144,7 +152,13 @@ class BuyAdvicePage extends StatelessWidget {
                       Navigator.of(context).pop();
                     }
                   },
-                  child: const Text('Upload bank Slip'),
+                  child: const BlinkText(
+                    'Upload bank Slip',
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               Text('2. If the Total Payable Amount is not cleared within '
                   '$deadline, your application will be cancelled.'),
